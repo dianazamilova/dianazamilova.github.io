@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <script>document.documentElement.className += ' js is-loading';</script>
+  <script>document.documentElement.className += ' js is-loading is-intro';</script>
   <div class="page-bg" aria-hidden="true"></div>
 
   <!-- Экран загрузки: быстро меняющиеся картинки из портфолио и розовый ползунок -->
@@ -44,7 +44,7 @@
 
     <!-- Блоки 2 и 3 — одна «сцена»: при прокрутке полоса едет влево, главная картинка растёт на весь экран -->
     <div class="reveal" id="web-design-scene" data-hold="1" data-crop="82 40.7">
-      <div class="reveal__stage">
+      <div class="reveal__strip">
 
     <!-- Блок 2: Галерея веб-проектов -->
     <section class="gallery" aria-label="Веб-проекты">
@@ -58,6 +58,9 @@
         <li class="gallery__item gallery__item--06"><img src="assets/img/gallery/06.jpg" alt="Телефон с сайтом автомобилей в руке"></li>
       </ul>
     </section>
+
+      </div>
+      <div class="reveal__stage">
 
     <!-- Блок 3: Веб-дизайн (картинка на весь экран, затемнение и надпись поверх) -->
     <section class="section-cover" aria-labelledby="web-design-title">
@@ -230,7 +233,7 @@
 
     <!-- Блоки 8 и 9 — такая же «сцена», как 2 и 3: полоса едет влево, главная картинка растёт на весь экран -->
     <div class="reveal" id="graphic-design-scene" data-hold="1" data-crop="50 36" data-focus-mobile="0.62">
-      <div class="reveal__stage">
+      <div class="reveal__strip">
 
     <!-- Блок 8: Галерея графических проектов -->
     <section class="gallery gallery--v" aria-label="Графические проекты">
@@ -243,6 +246,9 @@
         <li class="gallery__item" style="--x: 2056; --w: 445; --h: 391; --dy: 0.5; --mx: 660.54; --mw: 177.545; --mh: 156; --mdy: 0"><img src="assets/img/gallery-graphic/05.jpg" alt="Девушка с рюкзаком и скаткой"></li>
       </ul>
     </section>
+
+      </div>
+      <div class="reveal__stage">
 
     <!-- Блок 9: Графический дизайн (картинка на весь экран, затемнение и надпись поверх) -->
     <section class="section-cover section-cover--graphic" aria-labelledby="graphic-design-title">

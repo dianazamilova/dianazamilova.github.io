@@ -1,39 +1,39 @@
 // Блоки 2 и 3, а также 8 и 9: сцена с прокруткой (одна и та же механика, заголовок свой у каждой).
-// Страница прокручивается, а сцена стоит на месте (sticky). По мере прокрутки:
-//   1) полоса картинок плавно и медленно едет влево, пока главная картинка не окажется по центру экрана;
-//   2) главная картинка начинает медленно расти, как только появляется на экране, и к центру экрана уже во весь размер
-//      (на десктопе пропорции картинки не меняются, лишнее по краям обрезается экраном; на мобилке кадр плавно меняется на вертикальный);
-//   3) потом картинка затемняется, и появляется заголовок «Веб-дизайн».
+// Полоса картинок и «крышка» (затемнение и заголовок) закреплены самим браузером (position: sticky), поэтому картинки
+// стоят на одной высоте и не дёргаются. JS двигает только то, что должно двигаться: полосу влево и главную картинку (рост).
+//   Десктоп: полоса закрепляется на высоте 25% экрана (снизу остаётся воздух), едет влево, и одновременно главная картинка
+//            растёт на весь экран; потом затемнение и заголовок.
+//   Мобилка: полоса закреплена по центру блока и сначала едет влево, пока главная картинка не встанет по центру. Потом
+//            влево всё замирает (остальные картинки не двигаются), и растёт только главная картинка; потом затемнение и заголовок.
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // без анимации: блоки просто идут друг за другом
   Array.prototype.forEach.call(document.querySelectorAll('.reveal'), initScene);
 
   function initScene(reveal) {
+  var strip = reveal.querySelector('.reveal__strip');
   var stage = reveal.querySelector('.reveal__stage');
   var track = reveal.querySelector('.gallery__track');
   var main = reveal.querySelector('.gallery__item--project-asset');
   var cover = reveal.querySelector('.section-cover');
-  if (!stage || !track || !main || !cover) return;
+  if (!strip || !stage || !track || !main || !cover) return;
   var HOLD = parseFloat(reveal.getAttribute('data-hold')) || 0;     // сколько экранов сцена ещё стоит под следующим блоком, который на неё наезжает
   var mainImg = main.querySelector('img');
 
   /* ---------- настройки сцены (в «экранах» по высоте, 0 = блок встал ровно в экран) ---------- */
-  var DRIFT_START = -1;        // полоса начинает ехать влево, когда блок появляется снизу
-  var ZOOM_START_DESKTOP = -0.25, ZOOM_START_MOBILE = -0.2;   // когда картинка начинает расти (чем ближе к -1, тем раньше)
-  var ZOOM_END = 0.25;            // к этому моменту главная картинка уже во весь размер
-  var SHADE_START = 0.25, SHADE_LEN = 0.3;      // затемнение
-  var TITLE_START = 0.37, TITLE_LEN = 0.3;   // появление заголовка
-  var SCENE_LEN = 0.95;        // сколько экранов сцена стоит на месте после того, как встала в экран
+  var SET = {
+    desktop: { pin: 0.25, driftStart: -1,   driftEnd: 0.25, zoomStart: -0.25, zoomEnd: 0.25, shadeStart: 0.25, shadeLen: 0.3,  titleStart: 0.37, titleLen: 0.3,  len: 0.95 },
+    mobile:  { pin: 0,    driftStart: -0.8, driftEnd: 0.2,  zoomStart: 0.2,   zoomEnd: 0.65, shadeStart: 0.65, shadeLen: 0.25, titleStart: 0.75, titleLen: 0.25, len: 1.05 }
+  };
 
   reveal.classList.add('is-live');
 
-  var wEnd = 0, zoomStart = 0, vh = 0, W = 0, H = 0, left0 = 0, top0 = 0, w0 = 0, h0 = 0, maxShift = 0, D = 0, mobile = false;
+  var P = SET.desktop;
+  var wEnd = 0, vh = 0, W = 0, H = 0, left0 = 0, top0 = 0, w0 = 0, h0 = 0, maxShift = 0, D = 0, pinPx = 0, mobile = false;
   var MOBILE_OFFSET = 0.25;      // на мобилке полоса стартует чуть правее (доля ширины экрана)
   var startOff = 0;
   var crop = (reveal.getAttribute('data-crop') || '82 40.7').split(' ');
   var focusM = parseFloat(reveal.getAttribute('data-focus-mobile'));   // на мобилке: какая часть картинки (доля ширины) окажется по центру экрана в конце
   var FROM_X = parseFloat(crop[0]), FROM_Y = parseFloat(crop[1]);   // кадрирование картинки в полосе, %
-  var TO_X = 50, TO_Y = 50;                // кадрирование на весь экран (для мобильной версии меняется ниже)
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -41,39 +41,36 @@
 
   function measure() {
     mobile = window.matchMedia('(max-width: 599px), (min-width: 600px) and (max-aspect-ratio: 1/1)').matches;
-    TO_X = FROM_X; TO_Y = FROM_Y;   // кадр картинки не меняется
+    P = mobile ? SET.mobile : SET.desktop;
     // исходное положение главной картинки (без наших сдвигов)
     main.style.left = main.style.top = main.style.width = main.style.height = '';
     track.style.transform = '';
     vh = stage.offsetHeight; W = stage.clientWidth; H = vh;
+    pinPx = P.pin * vh;
+    reveal.style.setProperty('--pin', pinPx.toFixed(2) + 'px');     // на какой высоте браузер закрепляет полосу
     left0 = main.offsetLeft; top0 = main.offsetTop; w0 = main.offsetWidth; h0 = main.offsetHeight;
     startOff = mobile ? MOBILE_OFFSET * W : 0;
     maxShift = left0 + w0 / 2 - W / 2;     // на сколько надо сдвинуть полосу, чтобы главная картинка встала по центру
-    D = SCENE_LEN * vh;
-    zoomStart = (mobile ? ZOOM_START_MOBILE : ZOOM_START_DESKTOP) * vh;
+    D = P.len * vh;
     wEnd = Math.max(W, H * w0 / h0);      // во сколько раз картинка вырастет, чтобы закрыть весь экран (пропорции не меняем)
     reveal.style.height = ((1 + HOLD) * vh + D) + 'px';   // плюс экран, если следующий блок наезжает: сцена остаётся на месте
     lastRendered = null;
   }
 
-  var lastRendered = null, lastOff = -1;
+  var lastRendered = null;
   function render(s) {
-    s = clamp(s, DRIFT_START * vh, D);
-    // Полоса картинок, как только они поднялись, перестаёт ехать вверх и стоит на высоте: от начала увеличения компенсируем прокрутку страницы.
-    // Берём настоящую прокрутку (не сглаженную), иначе картинки дёргались бы.
-    var real = -reveal.getBoundingClientRect().top;
-    var offMax = Math.max(0, -zoomStart);
-    var off = clamp(real - zoomStart, 0, offMax);
-    if (s === lastRendered && off === lastOff) return;
-    lastRendered = s; lastOff = off;
+    s = clamp(s, P.driftStart * vh, D);
+    if (s === lastRendered) return;
+    lastRendered = s;
 
-    // 1) полоса едет влево равномерно и медленно, к моменту ZOOM_END главная картинка по центру
-    var drift = clamp((s - DRIFT_START * vh) / ((ZOOM_END - DRIFT_START) * vh), 0, 1);
+    // 1) полоса едет влево равномерно и медленно, к концу движения главная картинка по центру
+    var drift = clamp((s - P.driftStart * vh) / ((P.driftEnd - P.driftStart) * vh), 0, 1);
     var shift = -startOff + (maxShift + startOff) * drift;
-    track.style.transform = 'translate3d(' + (-shift).toFixed(2) + 'px,' + off.toFixed(2) + 'px,0)';
+    track.style.transform = 'translate3d(' + (-shift).toFixed(2) + 'px,0,0)';
 
     // 2) главная картинка растёт: медленно в начале и плавно к концу
-    var u = clamp((s - zoomStart) / (ZOOM_END * vh - zoomStart), 0, 1);
+    var zs = P.zoomStart * vh, ze = P.zoomEnd * vh;
+    var u = clamp((s - zs) / (ze - zs), 0, 1);
     if (u <= 0) {
       main.style.left = main.style.top = main.style.width = main.style.height = '';
       mainImg.style.objectPosition = '';
@@ -83,17 +80,17 @@
       var hNow = wNow * h0 / w0;                                 // пропорции картинки не меняем, лишнее обрежется краями экрана
       var cxEnd = (mobile && focusM >= 0 && focusM <= 1) ? W / 2 + (0.5 - focusM) * wEnd : W / 2;   // в конце по центру экрана нужная часть картинки
       var cx = lerp(left0 + w0 / 2 - shift, cxEnd, e);           // центр на экране
-      var cy = lerp(top0 + h0 / 2, H / 2 - offMax, e);   // полоса сдвинута вниз на off, поэтому к концу центр ставим с поправкой
+      var cy = lerp(top0 + h0 / 2, H / 2 - pinPx, e);            // полоса закреплена на pinPx от верха экрана, поэтому к концу центр ставим с поправкой
       main.style.left = (cx - wNow / 2 + shift).toFixed(2) + 'px';   // плюс сдвиг полосы: она сама едет влево
       main.style.top = (cy - hNow / 2).toFixed(2) + 'px';
       main.style.width = wNow.toFixed(2) + 'px';
       main.style.height = hNow.toFixed(2) + 'px';
-      mainImg.style.objectPosition = lerp(FROM_X, TO_X, e).toFixed(2) + '% ' + lerp(FROM_Y, TO_Y, e).toFixed(2) + '%';
+      mainImg.style.objectPosition = FROM_X + '% ' + FROM_Y + '%';   // кадр картинки не меняется
     }
 
     // 3) затемнение и заголовок
-    cover.style.setProperty('--shade', clamp((s - SHADE_START * vh) / (SHADE_LEN * vh), 0, 1).toFixed(3));
-    cover.style.setProperty('--title', clamp((s - TITLE_START * vh) / (TITLE_LEN * vh), 0, 1).toFixed(3));
+    cover.style.setProperty('--shade', clamp((s - P.shadeStart * vh) / (P.shadeLen * vh), 0, 1).toFixed(3));
+    cover.style.setProperty('--title', clamp((s - P.titleStart * vh) / (P.titleLen * vh), 0, 1).toFixed(3));
   }
 
   /* ---------- плавность: анимация догоняет прокрутку, поэтому «ступеньки» колёсика сглаживаются ---------- */

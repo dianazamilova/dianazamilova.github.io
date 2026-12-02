@@ -6,7 +6,11 @@
   var root = document.documentElement;
   var hero = document.querySelector('.hero');
   var loader = document.querySelector('.loader');
-  if (!hero) return;
+  if (!hero) { root.classList.remove('is-intro'); return; }
+  function endIntro() { root.classList.remove('is-intro'); }
+  // Если человек начал прокручивать раньше времени, сразу снимаем защиту
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, endIntro, { once: true, passive: true }); });
+  setTimeout(endIntro, 14000);   // страховка
 
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
@@ -127,10 +131,11 @@
       hero.classList.add('is-in');        // шапка сверху, цифры и стрелка снизу: одновременно с началом печати
       if (mobile) {
         flyBadge(afterBadge);             // мобилка: бейдж летит вместе с печатью заголовка
+        setTimeout(endIntro, 3500);
         typeTitle(null, function () { hero.classList.add('is-about'); });   // описание проявляется примерно с середины печати
       } else {
         typeTitle(function () {           // десктоп: когда заголовок напечатан, одновременно описание и бейдж
-          setTimeout(function () { hero.classList.add('is-about'); flyBadge(afterBadge); }, 150);
+          setTimeout(function () { hero.classList.add('is-about'); flyBadge(afterBadge); endIntro(); }, 150);
         });
       }
     }, 250);
@@ -141,6 +146,7 @@
     hero.classList.add('is-in', 'is-about');
     if (wrap) wrap.style.opacity = '1';
     root.classList.remove('is-loading');
+    endIntro();
     if (loader) loader.parentNode.removeChild(loader);
     if (hoverEnabled()) enableHover();
   }
